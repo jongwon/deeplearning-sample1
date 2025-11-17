@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>신경망 학습 시뮬레이터 - 과일 분류기</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 30px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .panel {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .panel h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        #network-canvas {
+            width: 100%;
+            height: 500px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-box {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            color: #667eea;
+            font-size: 1.8em;
+            font-weight: bold;
+        }
+
+        .dataset {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .data-item {
+            background: white;
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            font-size: 0.9em;
+        }
+
+        .data-item.apple {
+            border-left-color: #e74c3c;
+        }
+
+        .data-item.orange {
+            border-left-color: #f39c12;
+        }
+
+        #loss-chart {
+            width: 100%;
+            height: 250px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+            position: relative;
+        }
+
+        .prediction-box {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .prediction-result {
+            font-size: 2em;
+            font-weight: bold;
+            margin: 10px 0;
+            color: #667eea;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .input-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .input-row label {
+            flex: 1;
+            font-weight: 600;
+        }
+
+        .input-row input {
+            flex: 2;
+            padding: 8px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 1em;
+        }
+
+        .input-row input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .training {
+            animation: pulse 1s infinite;
+        }
+
+        .legend {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .speed-control label {
+            font-weight: 600;
+        }
+
+        .speed-control input[type="range"] {
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🍎🍊 신경망 학습 시뮬레이터</h1>
+        <p class="subtitle">과일의 특성으로 사과와 오렌지를 구분하는 신경망을 학습시켜보세요!</p>
+
+        <div class="controls">
+            <button id="btn-start" onclick="startTraining()">학습 시작</button>
+            <button id="btn-stop" onclick="stopTraining()" disabled>학습 중지</button>
+            <button id="btn-reset" onclick="resetNetwork()">네트워크 초기화</button>
+            <button id="btn-step" onclick="trainOneStep()">1 Step 학습</button>
+        </div>
+
+        <div class="main-content">
+            <div class="panel">
+                <h2>신경망 구조 (3-2-1)</h2>
+                <canvas id="network-canvas"></canvas>
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #e74c3c;"></div>
+                        <span>사과 (0)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #f39c12;"></div>
+                        <span>오렌지 (1)</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2>학습 통계</h2>
+                <div class="stats">
+                    <div class="stat-box">
+                        <div class="stat-label">학습 반복 (Epoch)</div>
+                        <div class="stat-value" id="epoch-count">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">손실 (Loss)</div>
+                        <div class="stat-value" id="loss-value">0.000</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">정확도 (Accuracy)</div>
+                        <div class="stat-value" id="accuracy-value">0%</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">학습률 (Learning Rate)</div>
+                        <div class="stat-value" id="learning-rate">0.1</div>
+                    </div>
+                </div>
+
+                <h3 style="margin-top: 20px; margin-bottom: 10px; color: #667eea;">손실 변화</h3>
+                <canvas id="loss-chart"></canvas>
+
+                <div class="speed-control">
+                    <label>학습 속도:</label>
+                    <input type="range" id="speed-slider" min="1" max="100" value="50">
+                    <span id="speed-value">50ms</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="panel">
+                <h2>훈련 데이터셋</h2>
+                <div class="dataset" id="dataset-display"></div>
+            </div>
+
+            <div class="panel">
+                <h2>예측 테스트</h2>
+                <div class="input-group">
+                    <div class="input-row">
+                        <label>무게 (g):</label>
+                        <input type="number" id="test-weight" value="180" min="50" max="250">
+                    </div>
+                    <div class="input-row">
+                        <label>당도 (%):</label>
+                        <input type="number" id="test-sweetness" value="12" min="5" max="20">
+                    </div>
+                    <div class="input-row">
+                        <label>색상 (0-1):</label>
+                        <input type="number" id="test-color" value="0.2" min="0" max="1" step="0.1">
+                    </div>
+                </div>
+                <button onclick="testPrediction()" style="width: 100%;">예측하기</button>
+                <div class="prediction-box">
+                    <div class="stat-label">예측 결과</div>
+                    <div class="prediction-result" id="prediction-result">-</div>
+                    <div class="stat-label">신뢰도: <span id="confidence">-</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 신경망 클래스
+        class NeuralNetwork {
+            constructor() {
+                this.learningRate = 0.1;
+                this.initialize();
+            }
+
+            initialize() {
+                // 가중치 초기화 (He initialization)
+                this.weightsInputHidden = this.randomMatrix(3, 2);
+                this.biasHidden = this.randomMatrix(1, 2);
+                this.weightsHiddenOutput = this.randomMatrix(2, 1);
+                this.biasOutput = this.randomMatrix(1, 1);
+            }
+
+            randomMatrix(rows, cols) {
+                const matrix = [];
+                for (let i = 0; i < rows; i++) {
+                    matrix[i] = [];
+                    for (let j = 0; j < cols; j++) {
+                        matrix[i][j] = (Math.random() * 2 - 1) * Math.sqrt(2.0 / rows);
+                    }
+                }
+                return matrix;
+            }
+
+            sigmoid(x) {
+                return 1 / (1 + Math.exp(-x));
+            }
+
+            sigmoidDerivative(x) {
+                return x * (1 - x);
+            }
+
+            forward(input) {
+                // 입력층 -> 은닉층
+                this.input = input;
+                this.hiddenInput = [];
+                for (let j = 0; j < 2; j++) {
+                    let sum = this.biasHidden[0][j];
+                    for (let i = 0; i < 3; i++) {
+                        sum += input[i] * this.weightsInputHidden[i][j];
+                    }
+                    this.hiddenInput[j] = sum;
+                }
+
+                this.hiddenOutput = this.hiddenInput.map(x => this.sigmoid(x));
+
+                // 은닉층 -> 출력층
+                let outputSum = this.biasOutput[0][0];
+                for (let i = 0; i < 2; i++) {
+                    outputSum += this.hiddenOutput[i] * this.weightsHiddenOutput[i][0];
+                }
+
+                this.output = this.sigmoid(outputSum);
+                return this.output;
+            }
+
+            backward(target) {
+                // 출력층 오차
+                const outputError = target - this.output;
+                const outputDelta = outputError * this.sigmoidDerivative(this.output);
+
+                // 은닉층 오차
+                const hiddenErrors = [];
+                const hiddenDeltas = [];
+                for (let i = 0; i < 2; i++) {
+                    hiddenErrors[i] = outputDelta * this.weightsHiddenOutput[i][0];
+                    hiddenDeltas[i] = hiddenErrors[i] * this.sigmoidDerivative(this.hiddenOutput[i]);
+                }
+
+                // 가중치 업데이트 (은닉층 -> 출력층)
+                for (let i = 0; i < 2; i++) {
+                    this.weightsHiddenOutput[i][0] += this.learningRate * outputDelta * this.hiddenOutput[i];
+                }
+                this.biasOutput[0][0] += this.learningRate * outputDelta;
+
+                // 가중치 업데이트 (입력층 -> 은닉층)
+                for (let i = 0; i < 3; i++) {
+                    for (let j = 0; j < 2; j++) {
+                        this.weightsInputHidden[i][j] += this.learningRate * hiddenDeltas[j] * this.input[i];
+                    }
+                }
+                for (let j = 0; j < 2; j++) {
+                    this.biasHidden[0][j] += this.learningRate * hiddenDeltas[j];
+                }
+
+                return Math.abs(outputError);
+            }
+
+            train(input, target) {
+                this.forward(input);
+                return this.backward(target);
+            }
+
+            predict(input) {
+                return this.forward(input);
+            }
+        }
+
+        // 데이터셋 생성 (무게, 당도, 색상) -> 사과(0) or 오렌지(1)
+        const trainingData = [
+            // 사과: 가볍고, 달고, 붉은색 (0-0.3)
+            {input: [0.60, 0.75, 0.1], target: 0, label: '사과'},  // 150g, 15%, 빨강
+            {input: [0.66, 0.80, 0.15], target: 0, label: '사과'}, // 165g, 16%, 빨강
+            {input: [0.70, 0.70, 0.2], target: 0, label: '사과'},  // 175g, 14%, 빨강
+            {input: [0.56, 0.85, 0.05], target: 0, label: '사과'}, // 140g, 17%, 빨강
+            {input: [0.64, 0.78, 0.12], target: 0, label: '사과'}, // 160g, 15.6%, 빨강
+            {input: [0.68, 0.72, 0.18], target: 0, label: '사과'}, // 170g, 14.4%, 빨강
+
+            // 오렌지: 무겁고, 덜 달고, 주황색 (0.7-1.0)
+            {input: [0.84, 0.50, 0.85], target: 1, label: '오렌지'}, // 210g, 10%, 주황
+            {input: [0.88, 0.55, 0.90], target: 1, label: '오렌지'}, // 220g, 11%, 주황
+            {input: [0.80, 0.45, 0.80], target: 1, label: '오렌지'}, // 200g, 9%, 주황
+            {input: [0.92, 0.60, 0.95], target: 1, label: '오렌지'}, // 230g, 12%, 주황
+            {input: [0.86, 0.52, 0.88], target: 1, label: '오렌지'}, // 215g, 10.4%, 주황
+            {input: [0.82, 0.48, 0.82], target: 1, label: '오렌지'}, // 205g, 9.6%, 주황
+        ];
+
+        // 전역 변수
+        let network = new NeuralNetwork();
+        let isTraining = false;
+        let trainingInterval = null;
+        let epoch = 0;
+        let lossHistory = [];
+        let currentLoss = 0;
+        let currentAccuracy = 0;
+
+        // Canvas 설정
+        const networkCanvas = document.getElementById('network-canvas');
+        const networkCtx = networkCanvas.getContext('2d');
+        const lossCanvas = document.getElementById('loss-chart');
+        const lossCtx = lossCanvas.getContext('2d');
+
+        // Canvas 크기 설정
+        function resizeCanvas() {
+            networkCanvas.width = networkCanvas.offsetWidth;
+            networkCanvas.height = networkCanvas.offsetHeight;
+            lossCanvas.width = lossCanvas.offsetWidth;
+            lossCanvas.height = lossCanvas.offsetHeight;
+            drawNetwork();
+            drawLossChart();
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // 신경망 시각화
+        function drawNetwork() {
+            const ctx = networkCtx;
+            const width = networkCanvas.width;
+            const height = networkCanvas.height;
+
+            ctx.clearRect(0, 0, width, height);
+
+            // 레이어 위치
+            const layers = [
+                {x: width * 0.15, nodes: 3, labels: ['무게', '당도', '색상']},
+                {x: width * 0.5, nodes: 2, labels: ['H1', 'H2']},
+                {x: width * 0.85, nodes: 1, labels: ['출력']}
+            ];
+
+            // 노드 위치 계산
+            const positions = layers.map(layer => {
+                const spacing = height / (layer.nodes + 1);
+                return layer.nodes === 1 ?
+                    [{x: layer.x, y: height / 2}] :
+                    Array.from({length: layer.nodes}, (_, i) => ({
+                        x: layer.x,
+                        y: spacing * (i + 1)
+                    }));
+            });
+
+            // 연결선 그리기 (입력 -> 은닉)
+            for (let i = 0; i < 3; i++) {
+                for (let j = 0; j < 2; j++) {
+                    const weight = network.weightsInputHidden[i][j];
+                    const thickness = Math.abs(weight) * 3;
+                    const color = weight > 0 ? `rgba(102, 126, 234, ${Math.abs(weight)})` : `rgba(231, 76, 60, ${Math.abs(weight)})`;
+
+                    ctx.beginPath();
+                    ctx.moveTo(positions[0][i].x, positions[0][i].y);
+                    ctx.lineTo(positions[1][j].x, positions[1][j].y);
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = Math.max(1, thickness);
+                    ctx.stroke();
+                }
+            }
+
+            // 연결선 그리기 (은닉 -> 출력)
+            for (let i = 0; i < 2; i++) {
+                const weight = network.weightsHiddenOutput[i][0];
+                const thickness = Math.abs(weight) * 3;
+                const color = weight > 0 ? `rgba(102, 126, 234, ${Math.abs(weight)})` : `rgba(231, 76, 60, ${Math.abs(weight)})`;
+
+                ctx.beginPath();
+                ctx.moveTo(positions[1][i].x, positions[1][i].y);
+                ctx.lineTo(positions[2][0].x, positions[2][0].y);
+                ctx.strokeStyle = color;
+                ctx.lineWidth = Math.max(1, thickness);
+                ctx.stroke();
+            }
+
+            // 노드 그리기
+            layers.forEach((layer, layerIdx) => {
+                positions[layerIdx].forEach((pos, nodeIdx) => {
+                    // 노드 원
+                    ctx.beginPath();
+                    ctx.arc(pos.x, pos.y, 25, 0, Math.PI * 2);
+                    ctx.fillStyle = layerIdx === 0 ? '#3498db' : layerIdx === 1 ? '#9b59b6' : '#e67e22';
+                    ctx.fill();
+                    ctx.strokeStyle = '#2c3e50';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+
+                    // 노드 레이블
+                    ctx.fillStyle = 'white';
+                    ctx.font = 'bold 12px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(layer.labels[nodeIdx], pos.x, pos.y);
+
+                    // 레이어 이름
+                    if (nodeIdx === 0) {
+                        ctx.fillStyle = '#2c3e50';
+                        ctx.font = 'bold 14px Arial';
+                        const layerName = layerIdx === 0 ? '입력층' : layerIdx === 1 ? '은닉층' : '출력층';
+                        ctx.fillText(layerName, pos.x, 30);
+                    }
+                });
+            });
+        }
+
+        // 손실 차트 그리기
+        function drawLossChart() {
+            const ctx = lossCtx;
+            const width = lossCanvas.width;
+            const height = lossCanvas.height;
+            const padding = 40;
+
+            ctx.clearRect(0, 0, width, height);
+
+            if (lossHistory.length < 2) return;
+
+            // 배경
+            ctx.fillStyle = '#f8f9fa';
+            ctx.fillRect(0, 0, width, height);
+
+            // 축
+            ctx.strokeStyle = '#2c3e50';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(padding, padding);
+            ctx.lineTo(padding, height - padding);
+            ctx.lineTo(width - padding, height - padding);
+            ctx.stroke();
+
+            // 데이터 그리기
+            const maxLoss = Math.max(...lossHistory, 0.5);
+            const xStep = (width - padding * 2) / Math.max(lossHistory.length - 1, 1);
+            const yScale = (height - padding * 2) / maxLoss;
+
+            ctx.beginPath();
+            ctx.strokeStyle = '#667eea';
+            ctx.lineWidth = 3;
+
+            lossHistory.forEach((loss, i) => {
+                const x = padding + i * xStep;
+                const y = height - padding - loss * yScale;
+                if (i === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            });
+            ctx.stroke();
+
+            // 현재 손실 표시
+            ctx.fillStyle = '#e74c3c';
+            const lastX = padding + (lossHistory.length - 1) * xStep;
+            const lastY = height - padding - lossHistory[lossHistory.length - 1] * yScale;
+            ctx.beginPath();
+            ctx.arc(lastX, lastY, 5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 레이블
+            ctx.fillStyle = '#2c3e50';
+            ctx.font = '12px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('Epoch', width / 2, height - 10);
+            ctx.save();
+            ctx.translate(15, height / 2);
+            ctx.rotate(-Math.PI / 2);
+            ctx.fillText('Loss', 0, 0);
+            ctx.restore();
+        }
+
+        // 데이터셋 표시
+        function displayDataset() {
+            const container = document.getElementById('dataset-display');
+            container.innerHTML = trainingData.map((data, idx) => {
+                const weight = Math.round(data.input[0] * 200 + 50);
+                const sweetness = Math.round(data.input[1] * 20);
+                const color = data.input[2] < 0.5 ? '빨강' : '주황';
+                return `
+                    <div class="data-item ${data.label.toLowerCase()}">
+                        <strong>${idx + 1}. ${data.label}</strong> -
+                        무게: ${weight}g,
+                        당도: ${sweetness}%,
+                        색상: ${color}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 정확도 계산
+        function calculateAccuracy() {
+            let correct = 0;
+            trainingData.forEach(data => {
+                const prediction = network.predict(data.input);
+                const predictedClass = prediction > 0.5 ? 1 : 0;
+                if (predictedClass === data.target) correct++;
+            });
+            return (correct / trainingData.length * 100).toFixed(1);
+        }
+
+        // 1 스텝 학습
+        function trainOneStep() {
+            let totalLoss = 0;
+
+            // 전체 데이터셋으로 한 번 학습
+            trainingData.forEach(data => {
+                const loss = network.train(data.input, data.target);
+                totalLoss += loss;
+            });
+
+            epoch++;
+            currentLoss = (totalLoss / trainingData.length).toFixed(3);
+            currentAccuracy = calculateAccuracy();
+
+            lossHistory.push(parseFloat(currentLoss));
+            if (lossHistory.length > 100) lossHistory.shift();
+
+            updateUI();
+        }
+
+        // UI 업데이트
+        function updateUI() {
+            document.getElementById('epoch-count').textContent = epoch;
+            document.getElementById('loss-value').textContent = currentLoss;
+            document.getElementById('accuracy-value').textContent = currentAccuracy + '%';
+
+            drawNetwork();
+            drawLossChart();
+        }
+
+        // 학습 시작
+        function startTraining() {
+            if (isTraining) return;
+
+            isTraining = true;
+            document.getElementById('btn-start').disabled = true;
+            document.getElementById('btn-stop').disabled = false;
+            document.getElementById('btn-start').classList.add('training');
+
+            const speed = document.getElementById('speed-slider').value;
+
+            trainingInterval = setInterval(() => {
+                trainOneStep();
+            }, 101 - speed);
+        }
+
+        // 학습 중지
+        function stopTraining() {
+            isTraining = false;
+            clearInterval(trainingInterval);
+            document.getElementById('btn-start').disabled = false;
+            document.getElementById('btn-stop').disabled = true;
+            document.getElementById('btn-start').classList.remove('training');
+        }
+
+        // 네트워크 초기화
+        function resetNetwork() {
+            stopTraining();
+            network.initialize();
+            epoch = 0;
+            lossHistory = [];
+            currentLoss = 0;
+            currentAccuracy = 0;
+            updateUI();
+            document.getElementById('prediction-result').textContent = '-';
+            document.getElementById('confidence').textContent = '-';
+        }
+
+        // 예측 테스트
+        function testPrediction() {
+            const weight = parseFloat(document.getElementById('test-weight').value);
+            const sweetness = parseFloat(document.getElementById('test-sweetness').value);
+            const color = parseFloat(document.getElementById('test-color').value);
+
+            // 정규화
+            const normalizedInput = [
+                (weight - 50) / 200,
+                sweetness / 20,
+                color
+            ];
+
+            const prediction = network.predict(normalizedInput);
+            const confidence = prediction > 0.5 ? prediction : (1 - prediction);
+            const result = prediction > 0.5 ? '🍊 오렌지' : '🍎 사과';
+
+            document.getElementById('prediction-result').textContent = result;
+            document.getElementById('confidence').textContent = (confidence * 100).toFixed(1) + '%';
+        }
+
+        // 속도 슬라이더
+        document.getElementById('speed-slider').addEventListener('input', (e) => {
+            const speed = e.target.value;
+            document.getElementById('speed-value').textContent = (101 - speed) + 'ms';
+
+            if (isTraining) {
+                stopTraining();
+                startTraining();
+            }
+        });
+
+        // 초기화
+        displayDataset();
+        drawNetwork();
+        drawLossChart();
+    </script>
+</body>
+</html>
