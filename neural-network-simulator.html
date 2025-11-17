@@ -42,6 +42,73 @@
             font-size: 1.1em;
         }
 
+        .info-section {
+            background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            border-left: 5px solid #667eea;
+        }
+
+        .info-section h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .info-section p {
+            line-height: 1.8;
+            margin-bottom: 12px;
+            color: #555;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .info-box {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .info-box h4 {
+            color: #764ba2;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .info-box p {
+            font-size: 0.95em;
+            line-height: 1.6;
+        }
+
+        .how-to-use {
+            background: #fff3cd;
+            border-left: 5px solid #ffc107;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+
+        .how-to-use h3 {
+            color: #f57c00;
+            margin-bottom: 15px;
+        }
+
+        .how-to-use ol {
+            margin-left: 20px;
+            line-height: 2;
+        }
+
+        .how-to-use li {
+            margin-bottom: 8px;
+        }
+
         .main-content {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -62,6 +129,16 @@
             font-size: 1.5em;
             border-bottom: 2px solid #667eea;
             padding-bottom: 10px;
+        }
+
+        .panel-description {
+            background: #e8eaf6;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 0.9em;
+            color: #555;
+            line-height: 1.6;
         }
 
         #network-canvas {
@@ -120,6 +197,8 @@
             border-radius: 10px;
             text-align: center;
             box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            position: relative;
+            cursor: help;
         }
 
         .stat-label {
@@ -132,6 +211,28 @@
             color: #667eea;
             font-size: 1.8em;
             font-weight: bold;
+        }
+
+        .tooltip {
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #2c3e50;
+            color: white;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 0.85em;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            margin-bottom: 5px;
+            z-index: 100;
+        }
+
+        .stat-box:hover .tooltip {
+            opacity: 1;
         }
 
         .dataset {
@@ -148,11 +249,11 @@
             font-size: 0.9em;
         }
 
-        .data-item.apple {
+        .data-item.사과 {
             border-left-color: #e74c3c;
         }
 
-        .data-item.orange {
+        .data-item.오렌지 {
             border-left-color: #f39c12;
         }
 
@@ -211,6 +312,12 @@
             border-color: #667eea;
         }
 
+        .input-help {
+            font-size: 0.85em;
+            color: #888;
+            margin-left: 5px;
+        }
+
         @keyframes pulse {
             0%, 100% { opacity: 1; }
             50% { opacity: 0.5; }
@@ -232,12 +339,26 @@
             display: flex;
             align-items: center;
             gap: 8px;
+            font-size: 0.9em;
         }
 
         .legend-color {
             width: 20px;
             height: 20px;
             border-radius: 4px;
+        }
+
+        .legend-description {
+            background: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            font-size: 0.9em;
+            line-height: 1.6;
+        }
+
+        .legend-description strong {
+            color: #667eea;
         }
 
         .speed-control {
@@ -254,6 +375,16 @@
         .speed-control input[type="range"] {
             flex: 1;
         }
+
+        @media (max-width: 968px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+        }
     </style>
 </head>
 <body>
@@ -261,55 +392,114 @@
         <h1>🍎🍊 신경망 학습 시뮬레이터</h1>
         <p class="subtitle">과일의 특성으로 사과와 오렌지를 구분하는 신경망을 학습시켜보세요!</p>
 
+        <!-- 신경망 개념 설명 -->
+        <div class="info-section">
+            <h3>🧠 신경망이란 무엇인가요?</h3>
+            <p>
+                <strong>신경망(Neural Network)</strong>은 사람의 뇌 구조를 모방한 인공지능 알고리즘입니다.
+                마치 우리 뇌의 뉴런들이 연결되어 학습하듯이, 신경망도 데이터로부터 패턴을 배워나갑니다.
+            </p>
+            <p>
+                이 시뮬레이터에서는 <strong>과일의 무게, 당도, 색상</strong>을 보고 그것이 사과인지 오렌지인지 판단하는 법을 배웁니다.
+                처음에는 무작위로 추측하지만, 학습을 거듭할수록 점점 더 정확하게 구분할 수 있게 됩니다!
+            </p>
+
+            <div class="info-grid">
+                <div class="info-box">
+                    <h4>📥 입력층 (3개 노드)</h4>
+                    <p>과일의 특성을 받아들입니다: 무게, 당도, 색상. 이 정보들이 신경망에 입력됩니다.</p>
+                </div>
+                <div class="info-box">
+                    <h4>🔄 은닉층 (2개 노드)</h4>
+                    <p>입력 데이터를 분석하고 패턴을 찾아냅니다. 가중치를 조정하며 학습이 일어나는 핵심 부분입니다.</p>
+                </div>
+                <div class="info-box">
+                    <h4>📤 출력층 (1개 노드)</h4>
+                    <p>최종 판단을 내립니다. 0에 가까우면 사과, 1에 가까우면 오렌지로 분류합니다.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 사용 방법 -->
+        <div class="how-to-use">
+            <h3>📖 사용 방법</h3>
+            <ol>
+                <li><strong>"학습 시작"</strong> 버튼을 클릭하면 신경망이 자동으로 데이터를 학습합니다.</li>
+                <li>학습이 진행되면서 <strong>가중치(연결선)</strong>가 변화하고, <strong>정확도</strong>가 높아지는 것을 확인할 수 있습니다.</li>
+                <li><strong>연결선의 색상</strong>: 파란색은 양수 가중치(중요도 증가), 빨간색은 음수 가중치(중요도 감소)</li>
+                <li><strong>연결선의 두께</strong>: 두꺼울수록 그 연결이 판단에 더 큰 영향을 줍니다.</li>
+                <li>학습이 충분히 진행되면(정확도 90% 이상), <strong>"예측 테스트"</strong>에서 직접 과일 정보를 입력해보세요!</li>
+                <li><strong>"1 Step 학습"</strong>으로 한 번에 하나씩 천천히 학습 과정을 관찰할 수 있습니다.</li>
+            </ol>
+        </div>
+
         <div class="controls">
-            <button id="btn-start" onclick="startTraining()">학습 시작</button>
-            <button id="btn-stop" onclick="stopTraining()" disabled>학습 중지</button>
-            <button id="btn-reset" onclick="resetNetwork()">네트워크 초기화</button>
-            <button id="btn-step" onclick="trainOneStep()">1 Step 학습</button>
+            <button id="btn-start" onclick="startTraining()">▶ 학습 시작</button>
+            <button id="btn-stop" onclick="stopTraining()" disabled>⏸ 학습 중지</button>
+            <button id="btn-reset" onclick="resetNetwork()">🔄 네트워크 초기화</button>
+            <button id="btn-step" onclick="trainOneStep()">➡ 1 Step 학습</button>
         </div>
 
         <div class="main-content">
             <div class="panel">
-                <h2>신경망 구조 (3-2-1)</h2>
+                <h2>🕸 신경망 구조 (3-2-1)</h2>
+                <div class="panel-description">
+                    <strong>실시간으로 학습 과정을 시각화합니다.</strong><br>
+                    연결선의 색상과 두께가 변화하며 신경망이 학습하는 모습을 확인하세요.
+                    파란색 선은 긍정적 영향, 빨간색 선은 부정적 영향을 나타냅니다.
+                </div>
                 <canvas id="network-canvas"></canvas>
                 <div class="legend">
                     <div class="legend-item">
                         <div class="legend-color" style="background: #e74c3c;"></div>
-                        <span>사과 (0)</span>
+                        <span>사과 (목표값: 0)</span>
                     </div>
                     <div class="legend-item">
                         <div class="legend-color" style="background: #f39c12;"></div>
-                        <span>오렌지 (1)</span>
+                        <span>오렌지 (목표값: 1)</span>
                     </div>
+                </div>
+                <div class="legend-description">
+                    <strong>💡 신경망 구조 설명:</strong> 3개의 입력(무게, 당도, 색상) → 2개의 은닉층 노드 → 1개의 출력(사과 또는 오렌지)
                 </div>
             </div>
 
             <div class="panel">
-                <h2>학습 통계</h2>
+                <h2>📊 학습 통계</h2>
+                <div class="panel-description">
+                    학습이 진행될수록 <strong>손실(Loss)</strong>은 감소하고 <strong>정확도(Accuracy)</strong>는 증가합니다.
+                </div>
                 <div class="stats">
                     <div class="stat-box">
-                        <div class="stat-label">학습 반복 (Epoch)</div>
+                        <div class="stat-label">학습 반복 횟수 (Epoch)</div>
                         <div class="stat-value" id="epoch-count">0</div>
+                        <div class="tooltip">전체 데이터를 몇 번 학습했는지 나타냅니다</div>
                     </div>
                     <div class="stat-box">
                         <div class="stat-label">손실 (Loss)</div>
                         <div class="stat-value" id="loss-value">0.000</div>
+                        <div class="tooltip">예측과 실제값의 차이. 낮을수록 좋습니다!</div>
                     </div>
                     <div class="stat-box">
                         <div class="stat-label">정확도 (Accuracy)</div>
                         <div class="stat-value" id="accuracy-value">0%</div>
+                        <div class="tooltip">전체 데이터 중 올바르게 분류한 비율</div>
                     </div>
                     <div class="stat-box">
                         <div class="stat-label">학습률 (Learning Rate)</div>
                         <div class="stat-value" id="learning-rate">0.1</div>
+                        <div class="tooltip">가중치를 얼마나 빠르게 조정할지 결정</div>
                     </div>
                 </div>
 
-                <h3 style="margin-top: 20px; margin-bottom: 10px; color: #667eea;">손실 변화</h3>
+                <h3 style="margin-top: 20px; margin-bottom: 10px; color: #667eea;">📉 손실 변화 그래프</h3>
+                <div class="panel-description">
+                    학습이 진행되면서 손실이 줄어드는 모습을 확인할 수 있습니다. 손실이 0에 가까워질수록 학습이 잘 되고 있다는 의미입니다.
+                </div>
                 <canvas id="loss-chart"></canvas>
 
                 <div class="speed-control">
-                    <label>학습 속도:</label>
+                    <label>⚡ 학습 속도:</label>
                     <input type="range" id="speed-slider" min="1" max="100" value="50">
                     <span id="speed-value">50ms</span>
                 </div>
@@ -318,31 +508,47 @@
 
         <div class="main-content">
             <div class="panel">
-                <h2>훈련 데이터셋</h2>
+                <h2>📚 훈련 데이터셋</h2>
+                <div class="panel-description">
+                    신경망이 학습하는 12개의 과일 샘플입니다.
+                    <strong>사과</strong>는 가볍고 달고 빨갛고, <strong>오렌지</strong>는 무겁고 덜 달고 주황색입니다.
+                </div>
                 <div class="dataset" id="dataset-display"></div>
             </div>
 
             <div class="panel">
-                <h2>예측 테스트</h2>
+                <h2>🔮 예측 테스트</h2>
+                <div class="panel-description">
+                    학습된 신경망으로 직접 예측해보세요! 과일의 특성을 입력하면 사과인지 오렌지인지 판단합니다.
+                </div>
                 <div class="input-group">
                     <div class="input-row">
-                        <label>무게 (g):</label>
-                        <input type="number" id="test-weight" value="180" min="50" max="250">
+                        <label>무게 (g): <span class="input-help">50~250</span></label>
+                        <input type="number" id="test-weight" value="180" min="50" max="250" step="5">
+                    </div>
+                    <div style="font-size: 0.85em; color: #666; margin-left: 5px;">
+                        💡 사과는 140~175g, 오렌지는 200~230g 정도입니다
                     </div>
                     <div class="input-row">
-                        <label>당도 (%):</label>
-                        <input type="number" id="test-sweetness" value="12" min="5" max="20">
+                        <label>당도 (%): <span class="input-help">5~20</span></label>
+                        <input type="number" id="test-sweetness" value="12" min="5" max="20" step="1">
+                    </div>
+                    <div style="font-size: 0.85em; color: #666; margin-left: 5px;">
+                        💡 사과는 14~17%, 오렌지는 9~12% 정도입니다
                     </div>
                     <div class="input-row">
-                        <label>색상 (0-1):</label>
+                        <label>색상: <span class="input-help">0(빨강)~1(주황)</span></label>
                         <input type="number" id="test-color" value="0.2" min="0" max="1" step="0.1">
                     </div>
+                    <div style="font-size: 0.85em; color: #666; margin-left: 5px;">
+                        💡 0~0.3은 빨강(사과), 0.7~1.0은 주황(오렌지)입니다
+                    </div>
                 </div>
-                <button onclick="testPrediction()" style="width: 100%;">예측하기</button>
+                <button onclick="testPrediction()" style="width: 100%;">🎯 예측하기</button>
                 <div class="prediction-box">
                     <div class="stat-label">예측 결과</div>
-                    <div class="prediction-result" id="prediction-result">-</div>
-                    <div class="stat-label">신뢰도: <span id="confidence">-</span></div>
+                    <div class="prediction-result" id="prediction-result">학습 후 테스트해보세요!</div>
+                    <div class="stat-label">신뢰도: <span id="confidence" style="font-weight: bold; color: #667eea;">-</span></div>
                 </div>
             </div>
         </div>
@@ -507,7 +713,7 @@
             // 레이어 위치
             const layers = [
                 {x: width * 0.15, nodes: 3, labels: ['무게', '당도', '색상']},
-                {x: width * 0.5, nodes: 2, labels: ['H1', 'H2']},
+                {x: width * 0.5, nodes: 2, labels: ['은닉1', '은닉2']},
                 {x: width * 0.85, nodes: 1, labels: ['출력']}
             ];
 
@@ -566,7 +772,7 @@
 
                     // 노드 레이블
                     ctx.fillStyle = 'white';
-                    ctx.font = 'bold 12px Arial';
+                    ctx.font = 'bold 11px Arial';
                     ctx.textAlign = 'center';
                     ctx.textBaseline = 'middle';
                     ctx.fillText(layer.labels[nodeIdx], pos.x, pos.y);
@@ -591,7 +797,14 @@
 
             ctx.clearRect(0, 0, width, height);
 
-            if (lossHistory.length < 2) return;
+            if (lossHistory.length < 2) {
+                // 초기 메시지
+                ctx.fillStyle = '#999';
+                ctx.font = '14px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('학습을 시작하면 손실 변화가 표시됩니다', width / 2, height / 2);
+                return;
+            }
 
             // 배경
             ctx.fillStyle = '#f8f9fa';
@@ -638,11 +851,11 @@
             ctx.fillStyle = '#2c3e50';
             ctx.font = '12px Arial';
             ctx.textAlign = 'center';
-            ctx.fillText('Epoch', width / 2, height - 10);
+            ctx.fillText('학습 반복 횟수', width / 2, height - 10);
             ctx.save();
             ctx.translate(15, height / 2);
             ctx.rotate(-Math.PI / 2);
-            ctx.fillText('Loss', 0, 0);
+            ctx.fillText('손실', 0, 0);
             ctx.restore();
         }
 
@@ -653,9 +866,10 @@
                 const weight = Math.round(data.input[0] * 200 + 50);
                 const sweetness = Math.round(data.input[1] * 20);
                 const color = data.input[2] < 0.5 ? '빨강' : '주황';
+                const icon = data.label === '사과' ? '🍎' : '🍊';
                 return `
-                    <div class="data-item ${data.label.toLowerCase()}">
-                        <strong>${idx + 1}. ${data.label}</strong> -
+                    <div class="data-item ${data.label}">
+                        ${icon} <strong>${idx + 1}. ${data.label}</strong> -
                         무게: ${weight}g,
                         당도: ${sweetness}%,
                         색상: ${color}
@@ -739,7 +953,7 @@
             currentLoss = 0;
             currentAccuracy = 0;
             updateUI();
-            document.getElementById('prediction-result').textContent = '-';
+            document.getElementById('prediction-result').textContent = '학습 후 테스트해보세요!';
             document.getElementById('confidence').textContent = '-';
         }
 
